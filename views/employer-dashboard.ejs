@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employer Dashboard - Job Portal</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="employer-theme">
+  <nav class="navbar">
+    <div class="nav-container">
+      <h1 class="logo">Job Portal</h1>
+      <div class="nav-right">
+        <span class="user-name">Welcome, <%= user.name %> (Recruiter)</span>
+        <a href="/logout" class="btn btn-secondary">Logout</a>
+      </div>
+    </div>
+  </nav>
+  
+  <div class="dashboard-container">
+    <div class="dashboard-header">
+      <h2>Employer Dashboard</h2>
+      <button class="btn btn-primary" onclick="showPostJobModal()">Post New Job</button>
+    </div>
+    
+    <div class="stats-grid">
+      <div class="stat-card">
+        <h3><%= jobs.length %></h3>
+        <p>Jobs Posted</p>
+      </div>
+      <div class="stat-card">
+        <h3><%= applications.filter(a => a.status === 'pending').length %></h3>
+        <p>Pending Applications</p>
+      </div>
+      <div class="stat-card">
+        <h3><%= applications.filter(a => a.status === 'accepted').length %></h3>
+        <p>Accepted</p>
+      </div>
+      <div class="stat-card">
+        <h3><%= applications.filter(a => a.status === 'rejected').length %></h3>
+        <p>Rejected</p>
+      </div>
+    </div>
+    
+    <div class="section">
+      <h3>Your Posted Jobs</h3>
+      <div class="jobs-grid">
+        <% if (jobs.length === 0) { %>
+          <p class="empty-state">No jobs posted yet. Click "Post New Job" to get started!</p>
+        <% } else { %>
+          <% jobs.forEach(job => { %>
+            <div class="job-card">
+              <h4><%= job.title %></h4>
+              <p class="job-company"><%= job.company %></p>
+              <p class="job-location">📍 <%= job.location %></p>
+              <% if (job.salary) { %>
+                <p class="job-salary">💰 <%= job.salary %></p>
+              <% } %>
+              <p class="job-description"><%= job.description.substring(0, 100) %>...</p>
+              <p class="job-date">Posted: <%= new Date(job.createdAt).toLocaleDateString() %></p>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+    
+    <div class="section">
+      <h3>Applications Received</h3>
+      <div class="applications-list">
+        <% if (applications.length === 0) { %>
+          <p class="empty-state">No applications received yet.</p>
+        <% } else { %>
+          <% applications.forEach(app => { %>
+            <div class="application-card status-<%= app.status %>">
+              <div class="application-header">
+                <div>
+                  <h4><%= app.employeeId.name %></h4>
+                  <p class="application-job">Applied for: <%= app.jobId.title %></p>
+                  <p class="application-email">📧 <%= app.employeeId.email %></p>
+                  <% if (app.employeeId.phone) { %>
+                    <p class="application-phone">📱 <%= app.employeeId.phone %></p>
+                  <% } %>
+                  <% if (app.employeeId.skills) { %>
+                    <p class="application-skills">Skills: <%= app.employeeId.skills %></p>
+                  <% } %>
+                </div>
+                <div class="application-status">
+                  <span class="status-badge <%= app.status %>"><%= app.status.toUpperCase() %></span>
+                </div>
+              </div>
+              <% if (app.coverLetter) { %>
+                <p class="cover-letter"><strong>Cover Letter:</strong> <%= app.coverLetter %></p>
+              <% } %>
+              <p class="application-date">Applied: <%= new Date(app.appliedAt).toLocaleDateString() %></p>
+              <% if (app.status === 'pending') { %>
+                <div class="application-actions">
+                  <form action="/applications/<%= app._id %>/accept" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-success">Accept</button>
+                  </form>
+                  <form action="/applications/<%= app._id %>/reject" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Reject</button>
+                  </form>
+                </div>
+              <% } %>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+  
+  <div id="postJobModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closePostJobModal()">&times;</span>
+      <h2>Post a New Job</h2>
+      <form id="postJobForm" action="/jobs" method="POST">
+        <div class="form-group">
+          <label for="title">Job Title</label>
+          <input type="text" id="title" name="title" required>
+          <span class="error-text" id="titleError"></span>
+        </div>
+        
+        <div class="form-group">
+          <label for="company">Company Name</label>
+          <input type="text" id="company" name="company" required>
+          <span class="error-text" id="companyError"></span>
+        </div>
+        
+        <div class="form-group">
+          <label for="location">Location</label>
+          <input type="text" id="location" name="location" required>
+          <span class="error-text" id="locationError"></span>
+        </div>
+        
+        <div class="form-group">
+          <label for="salary">Salary (optional)</label>
+          <input type="text" id="salary" name="salary" placeholder="e.g. $50,000 - $70,000">
+        </div>
+        
+        <div class="form-group">
+          <label for="description">Job Description</label>
+          <textarea id="description" name="description" rows="4" required></textarea>
+          <span class="error-text" id="descriptionError"></span>
+        </div>
+        
+        <div class="form-group">
+          <label for="requirements">Requirements</label>
+          <textarea id="requirements" name="requirements" rows="4" placeholder="List job requirements..."></textarea>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">Post Job</button>
+      </form>
+    </div>
+  </div>
+  
+  <script src="/js/dashboard.js"></script>
+  <script>
+    document.getElementById('postJobForm').addEventListener('submit', function(e) {
+      let isValid = true;
+      document.querySelectorAll('.error-text').forEach(el => el.textContent = '');
+      
+      const title = document.getElementById('title').value;
+      const company = document.getElementById('company').value;
+      const location = document.getElementById('location').value;
+      const description = document.getElementById('description').value;
+      
+      if (title.length < 3) {
+        document.getElementById('titleError').textContent = 'Title must be at least 3 characters';
+        isValid = false;
+      }
+      
+      if (company.length < 2) {
+        document.getElementById('companyError').textContent = 'Company name is required';
+        isValid = false;
+      }
+      
+      if (location.length < 2) {
+        document.getElementById('locationError').textContent = 'Location is required';
+        isValid = false;
+      }
+      
+      if (description.length < 20) {
+        document.getElementById('descriptionError').textContent = 'Description must be at least 20 characters';
+        isValid = false;
+      }
+      
+      if (!isValid) {
+        e.preventDefault();
+      }
+    });
+  </script>
+</body>
+</html>
